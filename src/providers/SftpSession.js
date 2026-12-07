@@ -18,7 +18,7 @@ class SftpSession {
     this.closed = false;
     this.failure = null;
   }
-  publicError(error) {
+  publicError(error, operation) {
     if (error instanceof SftpError) return error;
     if (this.keyMismatch) return new SftpError('SFTP_HOST_KEY', 'A chave do servidor SFTP mudou ou não corresponde à configuração. Confira o servidor e sftp.hostFingerprint.');
     if (['ENOTFOUND','EAI_AGAIN'].includes(error?.code)) return new SftpError('SFTP_DNS', 'Não foi possível resolver o endereço SFTP pelo DNS.');
@@ -26,7 +26,10 @@ class SftpSession {
     if (error?.code === 'ETIMEDOUT' || /timed out/i.test(error?.message || '')) return new SftpError('SFTP_TIMEOUT', 'Tempo esgotado ao estabelecer a conexão SSH com o servidor.');
     if (error?.level === 'client-authentication') return new SftpError('SFTP_AUTH', 'O servidor SFTP recusou a autenticação. Confira usuário, senha ou chave em config.json.');
     if (/private.?key|passphrase|decrypt/i.test(error?.message || '')) return new SftpError('SFTP_PRIVATE_KEY', 'Não foi possível usar a chave SSH. Confira o arquivo privado e a passphrase em config.json.');
-    return new SftpError('SFTP_CONNECTION', 'Não foi possível acessar o SFTP. Confira endereço, porta e conexão; tente Recarregar dados.');
+    const stage = operation || this.stage || 'início SSH';
+    const code = String(error?.code ?? error?.level ?? 'sem código');
+    const detail = /^[a-zA-Z0-9_-]{1,40}$/.test(code) ? code : 'sem código';
+    return new SftpError('SFTP_CONNECTION', `Falha SFTP na etapa ${stage} (${detail}).`);
   }
   async connect() {
     const s = this.settings;
@@ -42,7 +45,10 @@ class SftpSession {
       try { privateKey = await fs.readFile(s.privateKeyPath); }
       catch { throw new SftpError('SFTP_PRIVATE_KEY', 'Não foi possível ler o arquivo definido em sftp.privateKeyPath.'); }
     }
+    this.stage = 'conexão TCP';
     this.conn = new Client();
+    this.conn.once('connect', () => { this.stage = 'negociação SSH'; });
+    this.conn.once('handshake', () => { this.stage = 'autenticação'; });
     const ready = new Promise((resolve, reject) => {
       this.rejectReady = reject;
       this.conn.on('error', error => this.abort(this.publicError(error)));
@@ -76,7 +82,9 @@ class SftpSession {
         if (stored.fingerprint !== fingerprint) throw new SftpError('SFTP_HOST_KEY', 'A identidade SFTP registrada mudou durante a conexão.');
       }
     }
+    this.stage = 'abertura do subsistema SFTP';
     this.sftp = await this.callOn(this.conn, 'sftp', []);
+    this.stage = 'transferência';
     return this;
   }
   abort(error) {
@@ -101,11 +109,11 @@ class SftpSession {
   }
   async stat(remote) {
     try { return await this.callOn(this.sftp, 'lstat', [remote]); }
-    catch (error) { if (isMissing(error)) return null; throw this.publicError(error); }
+    catch (error) { if (isMissing(error)) return null; throw this.publicError(error, 'lstat'); }
   }
   async list(remote, optional = false) {
     try { return await this.callOn(this.sftp, 'readdir', [remote]); }
-    catch (error) { if (optional && isMissing(error)) return []; throw this.publicError(error); }
+    catch (error) { if (optional && isMissing(error)) return []; throw this.publicError(error, 'readdir'); }
   }
   async readStable(remote, before) {
     const max = this.settings.maxFileSizeMB * 1024 * 1024;
