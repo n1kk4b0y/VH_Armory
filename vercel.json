@@ -1,6 +1,7 @@
 {
   "framework": null,
   "outputDirectory": "public",
+  "regions": ["gru1"],
   "functions": {
     "api/index.js": {
       "includeFiles": "{data/**,config.json,public/index.html,public/assets/**/catalog.json}"
