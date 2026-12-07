@@ -112,8 +112,9 @@ class SftpSession {
     catch (error) { if (isMissing(error)) return null; throw this.publicError(error, 'lstat'); }
   }
   async list(remote, optional = false) {
+    if (optional && !isDirectory(await this.stat(remote))) return [];
     try { return await this.callOn(this.sftp, 'readdir', [remote]); }
-    catch (error) { if (optional && isMissing(error)) return []; throw this.publicError(error, 'readdir'); }
+    catch (error) { if (optional && isMissing(error)) return []; throw this.publicError(error, 'readdir ' + path.posix.basename(remote)); }
   }
   async readStable(remote, before) {
     const max = this.settings.maxFileSizeMB * 1024 * 1024;
