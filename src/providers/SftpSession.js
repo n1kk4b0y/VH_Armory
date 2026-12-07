@@ -21,6 +21,9 @@ class SftpSession {
   publicError(error) {
     if (error instanceof SftpError) return error;
     if (this.keyMismatch) return new SftpError('SFTP_HOST_KEY', 'A chave do servidor SFTP mudou ou não corresponde à configuração. Confira o servidor e sftp.hostFingerprint.');
+    if (['ENOTFOUND','EAI_AGAIN'].includes(error?.code)) return new SftpError('SFTP_DNS', 'Não foi possível resolver o endereço SFTP pelo DNS.');
+    if (error?.code === 'ECONNREFUSED') return new SftpError('SFTP_REFUSED', 'O servidor recusou a conexão TCP na porta SFTP.');
+    if (error?.code === 'ETIMEDOUT' || /timed out/i.test(error?.message || '')) return new SftpError('SFTP_TIMEOUT', 'Tempo esgotado ao estabelecer a conexão SSH com o servidor.');
     if (error?.level === 'client-authentication') return new SftpError('SFTP_AUTH', 'O servidor SFTP recusou a autenticação. Confira usuário, senha ou chave em config.json.');
     if (/private.?key|passphrase|decrypt/i.test(error?.message || '')) return new SftpError('SFTP_PRIVATE_KEY', 'Não foi possível usar a chave SSH. Confira o arquivo privado e a passphrase em config.json.');
     return new SftpError('SFTP_CONNECTION', 'Não foi possível acessar o SFTP. Confira endereço, porta e conexão; tente Recarregar dados.');
