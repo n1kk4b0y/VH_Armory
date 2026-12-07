@@ -1,0 +1,5 @@
+# npm dependencies and local cache
+node_modules/
+.npm/
+.npm-cache/
+npm-debug.log*
