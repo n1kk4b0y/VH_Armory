@@ -1,3 +1,4 @@
+const inventoryBackup = require('../providers/inventoryBackup');
 const { extractPrestige } = require("../progression/prestige");
 const { extractBounties } = require("../progression/bounties");
 const { extractQuests } = require("../progression/quests");
@@ -995,6 +996,10 @@ function latestSnapshotForPlayer(data, uuid) {
 
 function extractSnapshotEquipment(data, uuid) {
   const snapshot = latestSnapshotForPlayer(data, uuid);
+  return unpackInventory(snapshot);
+}
+
+function unpackInventory(snapshot) {
   if (!snapshot?.Value) return null;
   const value = snapshot.Value;
   const invIds = asArray(value.InvIds);
@@ -1043,12 +1048,14 @@ function extractPlayerCurios(playerNbt) {
   return items;
 }
 
-function selectGearRecord({uuid, playerNbt, playerSource, logoutData, exactSnapshot}) {
+function selectGearRecord({uuid, playerNbt, playerSource, logoutData, exactSnapshot, backup}) {
   const rawExact = exactSnapshot?.data;
   const validExact = rawExact?.equipment && typeof rawExact.equipment === "object" && !Array.isArray(rawExact.equipment)
     && (!rawExact.playerUUID || sameUuid(rawExact.playerUUID,uuid));
   let snapshot, source = null, kind = "unavailable";
-  const logout = extractSnapshotEquipment(logoutData,uuid);
+  const legacy = extractSnapshotEquipment(logoutData,uuid);
+  const useBackup = backup && (!legacy || backup.timestamp >= Number(legacy.timestamp));
+  const logout = useBackup ? backup.snapshot : legacy;
   const entryTimestamp=toNumber(rawExact?.timestamp),logoutTimestamp=toNumber(logout?.timestamp);
   // Dated captures compete by timestamp. A stale PlayerSnapshotDump must not
   // hide a newer complete logout, companion or deck. Never mix their items.
@@ -1062,7 +1069,7 @@ function selectGearRecord({uuid, playerNbt, playerSource, logoutData, exactSnaps
     kind = "vault-entry";
   } else {
     snapshot = logout;
-    if (snapshot) { source = VAULT_FILES.logoutSnapshots; kind = "logout"; }
+    if (snapshot) { source = useBackup ? backup.file : VAULT_FILES.logoutSnapshots; kind = useBackup ? backup.kind : "logout"; }
     else if (Array.isArray(playerNbt?.Inventory)) {
       snapshot = { equipment:extractEquipmentFromPlayerNbt(playerNbt), curios:extractPlayerCurios(playerNbt), hotbar:[], timestamp:null };
       source = playerSource;
@@ -2235,6 +2242,24 @@ function mergeSnapshotHistoryIntoStatistics(statistics, history) {
   return statistics;
 }
 
+async function readInventoryBackup(provider, uuid, errors) {
+  if (!provider.list || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(uuid)) return null;
+  const folder = inventoryBackup.folder + '/' + uuid;
+  if (!(await provider.exists(folder))) return null;
+  try {
+    const entries = await provider.list(folder);
+    const latest = inventoryBackup.latestCapture(entries.filter(e => e.isFile()).map(e => e.name));
+    if (!latest) return null;
+    const file = folder + '/' + latest.name;
+    const value = await readNbtOptional(provider, file, errors);
+    if (!Array.isArray(value?.Items) || !Array.isArray(value.InvIds) || value.Items.length !== value.InvIds.length) return null;
+    return { ...latest, file, snapshot: unpackInventory({ Key: latest.timestamp, Value: value }) };
+  } catch (error) {
+    errors.push({ file: folder, message: error.message });
+    return null;
+  }
+}
+
 async function parsePlayer(provider, uuid, relativePath = null, sources = null, errors = [], dynamicSources = null, vaultIndex = null) {
   const vaultSources = sources || await loadVaultSources(provider, errors);
   const dynamicVaultData = dynamicSources || await loadDynamicVaultData(provider, errors);
@@ -2284,7 +2309,8 @@ async function parsePlayer(provider, uuid, relativePath = null, sources = null, 
   const discoveries=extractDiscoveries(Object.fromEntries(Object.keys(DISCOVERY_FILES).map(key=>[key,dataOf(vaultSources[`discovered_${key}`])])),uuid);
   const playerSnapshot=extractPlayerSnapshot(exactPlayerSnapshot,uuid);
 
-  const gearResult = selectGearRecord({uuid,playerNbt,playerSource:relativePath,logoutData:snapshotData,exactSnapshot:exactPlayerSnapshot});
+  const backup = await readInventoryBackup(provider, uuid, errors);
+  const gearResult = selectGearRecord({backup,uuid,playerNbt,playerSource:relativePath,logoutData:snapshotData,exactSnapshot:exactPlayerSnapshot});
   let companionConfig = null, modifierConfig = null;
   if (typeof provider.readVaultNativeConfig === 'function') {
     for (const name of ['companions','vault_modifiers']) {

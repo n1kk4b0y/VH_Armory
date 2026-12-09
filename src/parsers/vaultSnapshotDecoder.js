@@ -291,12 +291,18 @@ function readMobs(r) {
   return { entries, totalKilled: killed, damageDealt, damageReceived, championsKilled: champions, dungeonBossesKilled: dungeonBosses };
 }
 
-function readLiveStats(r) {
-  const fieldNames = ["barrels", "chests", "mobs_killed"];
+function readLiveStats(r, version) {
+  const fieldNames = version >= 72
+    ? ["barrels", "champions_killed", "chests", "mobs_killed"]
+    : ["barrels", "chests", "mobs_killed"];
   const fields = r.readIntSegmented(3);
   const result = {};
   for (let i = 0; i < fields; i++) {
     const field = fieldNames[r.readIntBounded(fieldNames.length)];
+    if (field === "champions_killed") {
+      result[field] = r.readIntSegmented(7);
+      continue;
+    }
     const count = r.readIntSegmented(4);
     const map = {};
     for (let j = 0; j < count; j++) {
@@ -437,7 +443,7 @@ function inferObjectiveFromReward(items) {
   return null;
 }
 
-function readStatCollector(r) {
+function readStatCollector(r, version) {
   const start = r.pos;
   const fieldCount = r.readIntSegmented(3);
   if (fieldCount < 5 || fieldCount > STAT_FIELDS.length) throw new Error(`Not a StatCollector: field count ${fieldCount}`);
@@ -483,7 +489,7 @@ function readStatCollector(r) {
       case "mined_blocks": result.minedBlocks = readMinedBlocks(r); break;
       case "treasure_rooms_opened": result.treasureRoomsOpened = r.readIntSegmented(7); break;
       case "mobs": result.mobs = readMobs(r); break;
-      case "zzz_live_stats": result.liveStats = readLiveStats(r); break;
+      case "zzz_live_stats": result.liveStats = readLiveStats(r, version); break;
       case "completion": {
         const value = r.readIntSegmented(3);
         if (value < 0 || value >= COMPLETION.length) throw new Error(`Invalid completion ordinal ${value}`);
@@ -571,7 +577,8 @@ function decodeStatsAtOffsets(words, offsets) {
   for (const offset of offsets) {
     try {
       const reader = new BitReader(words, offset + 128);
-      const stats = readStatCollector(reader);
+      const version = new BitReader(words).readIntSegmented(3);
+      const stats = readStatCollector(reader, version);
       return { stats, uuidBitOffset: offset, statBitOffset: offset + 128, candidateOffsets: offsets, failures };
     } catch (error) {
       failures.push({ offset, message: error.message });

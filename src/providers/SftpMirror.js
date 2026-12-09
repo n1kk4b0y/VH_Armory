@@ -1,3 +1,4 @@
+const inventoryBackup = require('./inventoryBackup');
 const fs = require('node:fs/promises');
 const { constants } = require('node:fs');
 const path = require('node:path');
@@ -57,6 +58,17 @@ class SftpMirror {
           const extension = folder === 'stats' ? '.json' : '.dat';
           if (safeName(entry.filename) && uuidFile.test(entry.filename) && entry.filename.toLowerCase().endsWith(extension) && isFile(entry.attrs))
             add(path.posix.join(s.remoteWorldPath, folder, entry.filename), worldRelative + '/' + folder + '/' + entry.filename, entry.attrs);
+        }
+      }
+      const backupRoot = path.posix.join(s.remoteWorldPath, inventoryBackup.folder);
+      for (const owner of await this.session.list(backupRoot, true)) {
+        if (!isDirectory(owner.attrs) || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(owner.filename)) continue;
+        const folder = path.posix.join(backupRoot, owner.filename);
+        const files = (await this.session.list(folder)).filter(entry => isFile(entry.attrs));
+        const capture = inventoryBackup.latestCapture(files.map(entry => entry.filename));
+        if (capture) {
+          const file = files.find(entry => entry.filename === capture.name);
+          add(path.posix.join(folder, file.filename), path.posix.join(worldRelative, inventoryBackup.folder, owner.filename, file.filename), file.attrs);
         }
       }
       // Mirror only known metadata, not region chunks, mods, server scripts or backups.
