@@ -1,0 +1,23 @@
+name: Atualizar VH Armory
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: vh-armory-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Recarregar o mundo e verificar a origem
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail --max-time 280 \
+            --request POST https://vh-armory-five.vercel.app/api/reload \
+            | jq -e '.ok == true and .source.kind == "sftp" and .source.state == "connected" and .usingCached == false'
