@@ -51,7 +51,8 @@ function readEntry(reader,version,typed,modifier=false) {
   const name=reader.readIdentifier(),value=readValue(reader,name);
   const row={name,value};
   if(serializer===1) {
-    row.tier=reader.readInt();if(row.tier<0 || row.tier>10000)throw Error('Invalid native tier');
+    row.tier=reader.readInt();if(row.tier < -1 || row.tier>10000)throw Error('Invalid native tier');
+    row.tier = row.tier === -1 ? null : row.tier + 1;
     const size=count(reader.readInt(),CATEGORIES.length);row.categories=[];
     for(let i=0;i<size;i++){const ordinal=reader.readInt();if(!CATEGORIES[ordinal])throw Error('Invalid native category');row.categories.push(CATEGORIES[ordinal]);}
     row.category=row.categories[0] || 'NONE';row.legendary=row.categories.includes('LEGENDARY');
@@ -87,7 +88,7 @@ function decodePackedGear(value,id='the_vault:trinket') {
     if(!Array.isArray(value) || !value.length || value.length>4096)throw Error('Invalid native gear buffer');
     if(value.some(w=>!validWord(w)))throw Error('Invalid or unsafe native gear word');
     const reader=new BitReader(normalizeLongArray(value));version=reader.readIntSegmented(3);
-    if(version<5 || version>8)throw Error('Unsupported native gear version');
+    if(version<5 || version>10)throw Error('Unsupported native gear version');
     const data={version,id:reader.readUuid()};
     const size=count(reader.readIntSegmented(7));
     // Current AttributeGearData uses a 32-bit serializer ID for every entry.
@@ -96,7 +97,7 @@ function decodePackedGear(value,id='the_vault:trinket') {
     const typed=size===0 || [0,1].includes(reader.clone().readInt());data.encoding=typed?'typed':'plain';
     data.attributes=[];for(let i=0;i<size;i++)data.attributes.push(readEntry(reader,version,typed));
     if(String(id).startsWith('the_vault:') && fullItems.has(id.slice(10))) {
-      if(version!==8)throw Error('Unsupported native full-gear version');
+      if(version<8)throw Error('Unsupported native full-gear version');
       data.level=reader.readInt();if(data.level<0 || data.level>100000)throw Error('Invalid native gear level');
       data.state=enumValue(reader,STATES);data.rarity=enumValue(reader,RARITIES);
       data.maxRepairs=count(reader.readInt(),10000);data.usedRepairs=count(reader.readInt(),10000);

@@ -50,7 +50,7 @@ for match in re.finditer(r'\d+: putstatic[^\n]*// Field ([A-Z_0-9]+):Liskallia/v
             raise ValueError('Missing enum: ' + enum_class)
     attributes['the_vault:' + strings[0]] = row
 
-if len(attributes) != 164:
+if len(attributes) not in (164, 221):
     raise ValueError('Unexpected native attribute registry size: ' + str(len(attributes)))
 with ZipFile(jar) as archive:
     language = json.loads(archive.read('assets/the_vault/lang/en_us.json'))

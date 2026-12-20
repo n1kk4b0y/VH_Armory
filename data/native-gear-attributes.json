@@ -1,6 +1,6 @@
 {
-  "source": "the_vault-1.18.2-20.0.3-remastered.6872.jar / ModGearAttributes + en_us",
-  "jarSha256": "fc6adfeb76071d61e633027334fc95e8efb7faf8a4cb57d646f8176b4f75390b",
+  "source": "the_vault-1.18.2-22.0.1-remastered.7226.jar / ModGearAttributes + en_us",
+  "jarSha256": "6de8c5619db44e1f8b97e71127d4ef29bc07e54c8758ff0e692ec209cee12967",
   "attributes": {
     "the_vault:ability_area_of_effect_flat": {
       "type": "custom",
@@ -122,6 +122,12 @@
       "name": "Area of Effect",
       "color": "#e9c375"
     },
+    "the_vault:area_of_effect_amplification": {
+      "type": "float",
+      "reader": "increasedReader",
+      "name": "Area of Effect Amplification",
+      "color": "#e9c375"
+    },
     "the_vault:armor": {
       "type": "int",
       "reader": "addedIntReader",
@@ -225,6 +231,24 @@
         "IDONA"
       ]
     },
+    "the_vault:chilling_cloud_chance": {
+      "type": "float",
+      "reader": "GearCloudChanceReader",
+      "name": null,
+      "color": null
+    },
+    "the_vault:chilling_cloud_when_hit_chance": {
+      "type": "float",
+      "reader": "GearCloudChanceReader",
+      "name": null,
+      "color": null
+    },
+    "the_vault:cloud_mana": {
+      "type": "int",
+      "reader": "IntegerValueModifierReader",
+      "name": null,
+      "color": "#e35f12"
+    },
     "the_vault:coin_affinity": {
       "type": "boolean",
       "reader": "booleanReader",
@@ -279,6 +303,12 @@
       "name": "Crit Hit Resistance",
       "color": "#718dff"
     },
+    "the_vault:crystal_edge": {
+      "type": "float",
+      "reader": "FloatValueModifierReader",
+      "name": "Crystal Edge",
+      "color": "#e35f12"
+    },
     "the_vault:damage_assassin": {
       "type": "float",
       "reader": "percentageReader",
@@ -308,6 +338,12 @@
       "reader": "percentageReader",
       "name": "Dweller Damage",
       "color": "#f28a9b"
+    },
+    "the_vault:damage_greed_assassin": {
+      "type": "float",
+      "reader": "percentageReader",
+      "name": "Greed Mob Damage",
+      "color": "#b54ae7"
     },
     "the_vault:damage_horde": {
       "type": "float",
@@ -513,11 +549,233 @@
       "name": "Gilded Affinity",
       "color": "#ffe42c"
     },
+    "the_vault:greed_all_damage": {
+      "type": "float",
+      "reader": "percentageReader",
+      "name": "All Damage",
+      "color": "#ff6a4d"
+    },
+    "the_vault:greed_all_damage_champion": {
+      "type": "float",
+      "reader": "percentageReader",
+      "name": "All Damage to Champions",
+      "color": "#ff6a4d"
+    },
+    "the_vault:greed_all_damage_greed_mob": {
+      "type": "float",
+      "reader": "percentageReader",
+      "name": "All Damage to Greed Mobs",
+      "color": "#ff6a4d"
+    },
+    "the_vault:greed_bar_gain": {
+      "type": "float",
+      "reader": "percentageReader",
+      "name": "Greed Bar Gain",
+      "color": "#ffb42e"
+    },
+    "the_vault:greed_bounty_hunter": {
+      "type": "float",
+      "reader": null,
+      "name": "Bounty Hunter",
+      "color": "#ff6a4d"
+    },
+    "the_vault:greed_carnage": {
+      "type": "boolean",
+      "reader": "booleanReader",
+      "name": "Carnage",
+      "color": "#ff6a4d"
+    },
+    "the_vault:greed_chain_reaction": {
+      "type": "int",
+      "reader": "IntegerValueModifierReader",
+      "name": null,
+      "color": "#ff6a4d"
+    },
+    "the_vault:greed_champion_loot": {
+      "type": "boolean",
+      "reader": "booleanReader",
+      "name": "Victor\\'s Edge",
+      "color": "#ff6a4d"
+    },
+    "the_vault:greed_chest_double_chance": {
+      "type": "float",
+      "reader": null,
+      "name": "Prospector",
+      "color": "#5ab4ff"
+    },
+    "the_vault:greed_crescendo": {
+      "type": "float",
+      "reader": null,
+      "name": "Crescendo",
+      "color": "#5ab4ff"
+    },
+    "the_vault:greed_cryonic_legendary": {
+      "type": "boolean",
+      "reader": "booleanReader",
+      "name": "Cryonic Focus",
+      "color": "#ffb42e"
+    },
+    "the_vault:greed_drip_chance": {
+      "type": "float",
+      "reader": "percentageReader",
+      "name": "Drip Chance",
+      "color": "#ffb42e"
+    },
+    "the_vault:greed_executioner": {
+      "type": "float",
+      "reader": null,
+      "name": "Executioner",
+      "color": "#ff6a4d"
+    },
+    "the_vault:greed_flashpoint": {
+      "type": "float",
+      "reader": null,
+      "name": "Flashpoint",
+      "color": "#5ab4ff"
+    },
+    "the_vault:greed_imbuement_chance": {
+      "type": "float",
+      "reader": "percentageReader",
+      "name": "Imbuement Chance",
+      "color": "#ffb42e"
+    },
+    "the_vault:greed_lifebane": {
+      "type": "float",
+      "reader": null,
+      "name": "Lifebane",
+      "color": "#4fd69c"
+    },
+    "the_vault:greed_lifeline": {
+      "type": "float",
+      "reader": null,
+      "name": "Lifeline",
+      "color": "#4fd69c"
+    },
+    "the_vault:greed_lucky_seven": {
+      "type": "float",
+      "reader": null,
+      "name": "Lucky Seven",
+      "color": "#ff6a4d"
+    },
+    "the_vault:greed_mastermind": {
+      "type": "float",
+      "reader": null,
+      "name": "Mastermind",
+      "color": "#5ab4ff"
+    },
+    "the_vault:greed_might_of_hercules": {
+      "type": "float",
+      "reader": null,
+      "name": "Might of Hercules",
+      "color": "#ff6a4d"
+    },
+    "the_vault:greed_mob_damage_reduction": {
+      "type": "float",
+      "reader": null,
+      "name": "Greed Mob Damage Taken",
+      "color": "#4fd69c"
+    },
+    "the_vault:greed_overkill": {
+      "type": "float",
+      "reader": "FloatValueModifierReader",
+      "name": "Overkill",
+      "color": "#ff6a4d"
+    },
+    "the_vault:greed_parry": {
+      "type": "int",
+      "reader": "IntegerValueModifierReader",
+      "name": null,
+      "color": "#4fd69c"
+    },
+    "the_vault:greed_riposte": {
+      "type": "float",
+      "reader": null,
+      "name": "Riposte",
+      "color": "#4fd69c"
+    },
+    "the_vault:greed_seal_discount": {
+      "type": "float",
+      "reader": null,
+      "name": "Haggler",
+      "color": "#5ab4ff"
+    },
+    "the_vault:greed_spellblade": {
+      "type": "float",
+      "reader": null,
+      "name": "Spellblade",
+      "color": "#ff6a4d"
+    },
+    "the_vault:greed_stand_together": {
+      "type": "float",
+      "reader": null,
+      "name": "Stand Together",
+      "color": "#4fd69c"
+    },
+    "the_vault:greed_tax_shelter": {
+      "type": "float",
+      "reader": null,
+      "name": "Tax Shelter",
+      "color": "#4fd69c"
+    },
+    "the_vault:greed_taxman_bounty": {
+      "type": "float",
+      "reader": null,
+      "name": "Taxman Bounty",
+      "color": "#ff6a4d"
+    },
     "the_vault:greed_tier": {
       "type": "int",
       "reader": "none",
       "name": null,
       "color": null
+    },
+    "the_vault:greed_toughness": {
+      "type": "float",
+      "reader": "percentageReader",
+      "name": "Toughness",
+      "color": "#4fd69c"
+    },
+    "the_vault:greed_toughness_greed_mob": {
+      "type": "float",
+      "reader": "percentageReader",
+      "name": "Toughness against Greed Mobs",
+      "color": "#4fd69c"
+    },
+    "the_vault:greed_trader_discount": {
+      "type": "float",
+      "reader": null,
+      "name": "Haggler",
+      "color": "#5ab4ff"
+    },
+    "the_vault:greed_untouchable": {
+      "type": "float",
+      "reader": null,
+      "name": "Untouchable",
+      "color": "#4fd69c"
+    },
+    "the_vault:greed_victors_edge": {
+      "type": "float",
+      "reader": null,
+      "name": "Victor\\'s Edge",
+      "color": "#ff6a4d"
+    },
+    "the_vault:greed_virtuoso": {
+      "type": "boolean",
+      "reader": "booleanReader",
+      "name": "Virtuoso",
+      "color": "#5ab4ff"
+    },
+    "the_vault:greed_warden": {
+      "type": "int",
+      "reader": "IntegerValueModifierReader",
+      "name": null,
+      "color": "#4fd69c"
+    },
+    "the_vault:greed_xp_gain": {
+      "type": "float",
+      "reader": "percentageReader",
+      "name": "Vault Experience",
+      "color": "#ffb42e"
     },
     "the_vault:hammer_size": {
       "type": "int",
@@ -531,10 +789,28 @@
       "name": "Hammering",
       "color": "#25d4a5"
     },
+    "the_vault:healing_cloud_chance": {
+      "type": "float",
+      "reader": "GearCloudChanceReader",
+      "name": null,
+      "color": null
+    },
+    "the_vault:healing_cloud_when_hit_chance": {
+      "type": "float",
+      "reader": "GearCloudChanceReader",
+      "name": null,
+      "color": null
+    },
     "the_vault:healing_effectiveness": {
       "type": "float",
       "reader": "percentageReader",
       "name": "Healing Efficiency",
+      "color": "#8eff22"
+    },
+    "the_vault:healing_effectiveness_percentile": {
+      "type": "float",
+      "reader": "percentageReader",
+      "name": "Healing Efficiency Percentile",
       "color": "#8eff22"
     },
     "the_vault:health": {
@@ -629,9 +905,9 @@
     },
     "the_vault:jewel_size": {
       "type": "int",
-      "reader": "addedIntReader",
-      "name": "Size",
-      "color": "#dddddd"
+      "reader": "JewelSizeModifierReader",
+      "name": null,
+      "color": "#e35f12"
     },
     "the_vault:kinetic_immunity": {
       "type": "boolean",
@@ -651,6 +927,12 @@
       "name": "Leech",
       "color": "#ff1414"
     },
+    "the_vault:legendary_pending": {
+      "type": "boolean",
+      "reader": "none",
+      "name": null,
+      "color": null
+    },
     "the_vault:living": {
       "type": "boolean",
       "reader": "booleanReader",
@@ -662,6 +944,12 @@
       "reader": "booleanReader",
       "name": "Living Affinity",
       "color": "#72ff41"
+    },
+    "the_vault:looter_affinity": {
+      "type": "boolean",
+      "reader": "booleanReader",
+      "name": "Looter Affinity",
+      "color": "#ff6f91"
     },
     "the_vault:lucky_hit_chance": {
       "type": "float",
@@ -766,6 +1054,18 @@
       "name": "Ornate Affinity",
       "color": "#ec2525"
     },
+    "the_vault:overflowing_heart": {
+      "type": "float",
+      "reader": "FloatValueModifierReader",
+      "name": "Overflowing Heart",
+      "color": "#e35f12"
+    },
+    "the_vault:pacifist": {
+      "type": "float",
+      "reader": "FloatValueModifierReader",
+      "name": "Pacifist",
+      "color": "#e35f12"
+    },
     "the_vault:phoenix": {
       "type": "int",
       "reader": "IntegerValueModifierReader",
@@ -777,6 +1077,24 @@
       "reader": "booleanReader",
       "name": "Picking",
       "color": "#eaeaea"
+    },
+    "the_vault:poison_cloud_chance": {
+      "type": "float",
+      "reader": "GearCloudChanceReader",
+      "name": null,
+      "color": null
+    },
+    "the_vault:poison_cloud_when_hit_chance": {
+      "type": "float",
+      "reader": "GearCloudChanceReader",
+      "name": null,
+      "color": null
+    },
+    "the_vault:pox": {
+      "type": "int",
+      "reader": null,
+      "name": "s",
+      "color": null
     },
     "the_vault:prefixes": {
       "type": "int",
@@ -850,8 +1168,14 @@
     "the_vault:resistance_greed_assassin": {
       "type": "float",
       "reader": "percentageReader",
-      "name": "Greed Assassin Resistance",
+      "name": "Greed Mob Resistance",
       "color": "#b54ae7"
+    },
+    "the_vault:shackles": {
+      "type": "int",
+      "reader": null,
+      "name": "%",
+      "color": null
     },
     "the_vault:shocking_hit_chance": {
       "type": "float",
@@ -899,6 +1223,12 @@
         "ROLLING",
         "IDENTIFIED"
       ]
+    },
+    "the_vault:sticky_honey": {
+      "type": "boolean",
+      "reader": "booleanReader",
+      "name": "Sticky Honey",
+      "color": "#e35f12"
     },
     "the_vault:suffixes": {
       "type": "int",
@@ -960,6 +1290,12 @@
       "name": null,
       "color": null
     },
+    "the_vault:tool_capacity_added": {
+      "type": "int",
+      "reader": "none",
+      "name": null,
+      "color": null
+    },
     "the_vault:tool_material": {
       "type": "enum",
       "reader": "none",
@@ -1012,6 +1348,12 @@
       "name": "Pull Speed",
       "color": "#dee79f"
     },
+    "the_vault:war_mark": {
+      "type": "int",
+      "reader": null,
+      "name": "%",
+      "color": null
+    },
     "the_vault:warp_projectile_speed": {
       "type": "float",
       "reader": "FloatValueModifierReader",
@@ -1033,27 +1375,48 @@
   },
   "effectLabels": {
     "angel": "Angel",
+    "archon_burnout": "Archon: Burnt Out",
     "battle_trance": "Battle Trance",
     "berserk": "Berserk",
     "berserking": "Berserking",
     "bleed": "Bleed",
     "blood_rush": "Blood Rush",
     "bottle": "Steroids",
+    "champion_aegis": "Aegis Aura",
+    "champion_blast_wave": "Blast Wave Aura",
+    "champion_chilling": "Chilling Aura",
+    "champion_damage": "Damage Aura",
+    "champion_ethereal": "Ethereal Aura",
+    "champion_grievous": "Grievous Wound",
+    "champion_mana_steal": "Mana Steal Aura",
+    "champion_poisonous": "Poisonous Aura",
+    "champion_reflect": "Reflect Aura",
+    "champion_speed": "Speed Aura",
     "chilled": "Chilled",
     "corruption": "Corruption",
+    "crescendo": "Crescendo",
     "depleted": "Depleted",
+    "draught_ability_power": "Ability Power",
+    "draught_area_of_effect": "Area of Effect",
+    "draught_armor": "Armor",
+    "draught_attack_damage": "Attack Damage",
+    "draught_lucky_hit": "Lucky Hit",
+    "draught_movement_speed": "Movement Speed",
     "empower": "Empower",
     "empower_coop": "Empower",
     "empower_ice_armour": "Empower: Ice Armour",
     "empower_slowness_aura": "Empower: Entropic Bind",
     "empower_speed": "Empower: Speed",
     "execute": "Execute",
+    "flashpoint": "Flashpoint",
+    "flashpoint_charge": "Flashpoint Charge",
     "ghost_walk": "Ghost Walk",
     "ghost_walk_spirit_walk": "Spirit Walk",
     "immortality": "Immortality",
     "immunity": "Immunity",
     "last_stand": "Last Stand",
-    "life_tap_lucky_hit": "Life Tap: Lucky Hit",
+    "launch_gravity": "Lift",
+    "life_tap_lucky_hit": "Bloodluck",
     "mana_shield": "Mana Shield",
     "methodical": "Methodical",
     "noai": "Mob NoAi",
@@ -1064,12 +1427,15 @@
     "pylon": "Pylon",
     "pylon_overflow": "Pylon",
     "pyretic": "Pyretic",
+    "quickening": "Quickening",
     "rage": "Rage",
     "rampage": "Rampage",
     "rampage_chain": "Rampage: Chain",
     "rampage_leech": "Rampage: Vampire",
     "reach": "Reach",
     "relentless_strike": "Relentless Strike",
+    "resistance": "Resistance",
+    "sanctuary": "Sanctuary",
     "shadow_cloak": "Shadow Cloak",
     "shell_porcupine": "Shell: Porcupine",
     "shield_bash_retribution": "Shield Bash Retribution",
@@ -1087,6 +1453,8 @@
     "totem_mana_regen": "Totem: Spirit",
     "totem_rejuvenation": "Totem: Rejuvenation",
     "treasure": "Aspect of Treasure",
+    "unlucky": "Unlucky",
+    "untouchable": "Untouchable",
     "vault_powerup": "Powered Up",
     "vulnerable": "Vulnerable",
     "witchery": "Witchery"

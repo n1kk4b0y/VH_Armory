@@ -9,7 +9,7 @@ const uuidFile = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(dat|json)$/i;
 const nativeFile = /^the_vault_[a-z0-9_.-]+\.dat$/i;
 const safeName = name => typeof name === 'string' && name !== '.' && name !== '..' && !/[\\/\0]/.test(name);
 const configFiles = ['vault_levels','vault_level','player_levels','levels','leveling','vault_xp','vault_experience','player_level',
-  'entity_groups','trinket','companions','vault_modifiers','vault_stats'].map(name => `config/the_vault/${name}.json`)
+  'entity_groups','trinket','companions','vault_modifiers','vault_stats','abilities','talents','armory_snapshots','prestige_powers_gui_styles','prestige_powers','greed/greed_challenges'].map(name => `config/the_vault/${name}.json`)
   .concat(['config/the_vault/quest/quests.json','config/the_vault/quest/sky_quests.json']);
 const cacheChild = (root, relative) => {
   const result = path.resolve(root, relative);

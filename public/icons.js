@@ -7,6 +7,12 @@
   const safeUrl = value => typeof value === 'string' && value.startsWith('/assets/vault/') ? value : null;
 
   function skillUrl(kind, skill, fallback) {
+    if (kind === 'prestige') {
+      const inactive = skill?.learned === false || skill?.active === false;
+      const resource = inactive ? skill.inactiveIcon || skill.icon : skill?.icon;
+      const stem = /^the_vault:gui\/prestige\/([a-z0-9_]+)$/.exec(resource || '')?.[1];
+      if (stem) return '/assets/vault/icons/prestige/' + stem + '.png';
+    }
     const entries = kind === 'ability' ? catalog.abilities : kind === 'research' ? catalog.research : kind === 'prestige' ? catalog.prestige : catalog.skills;
     const candidates = typeof skill === 'string' ? [skill] : [skill?.id,skill?.name];
     for (const candidate of candidates) {

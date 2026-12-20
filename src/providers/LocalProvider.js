@@ -278,10 +278,10 @@ class LocalProvider {
   }
 
   async readVaultNativeConfig(name) {
-    if (!['companions','vault_modifiers','vault_stats'].includes(name)) throw new Error('Unsupported native config');
+    if (!['companions','vault_modifiers','vault_stats','abilities','talents','armory_snapshots','prestige_powers_gui_styles','prestige_powers','greed/greed_challenges'].includes(name)) throw new Error('Unsupported native config');
     if (this.nativeConfigCache.has(name)) return this.nativeConfigCache.get(name);
     const env = {companions:'VH_COMPANIONS_CONFIG_PATH',vault_modifiers:'VH_MODIFIERS_CONFIG_PATH',vault_stats:'VH_VAULT_STATS_CONFIG_PATH'}[name];
-    const explicit = this.env[env];
+    const explicit = env ? this.env[env] : null;
     const roots = this.configRoots;
     const candidates = explicit ? [path.resolve(explicit)] : [...new Set(roots)].map(root=>path.join(root,'config','the_vault',name+'.json'));
     for (const file of candidates) {

@@ -39,7 +39,7 @@ function effects(power) {
   return result;
 }
 
-function extractPrestige(data, uuid, levelData = null) {
+function extractPrestige(data, uuid, levelData = null, styles = {}, ladder = null) {
   const players = Array.isArray(data?.Players) ? data.Players : [];
   const trees = Array.isArray(data?.Prestige) ? data.Prestige : [];
   const index = players.findIndex(player => sameUuid(player, uuid));
@@ -74,6 +74,8 @@ function extractPrestige(data, uuid, levelData = null) {
     const active = learned && activatable ? (activeIds ? activeIds.includes(skill.id) : childActive) : null;
     const selectedPath = `${path}.tiers[${selectedIndex ?? 0}]`;
     return [{ id:text(skill.id), name:text(skill.name) || text(skill.id), tier, bonusTier, actualTier,
+      icon:styles?.[skill.id]?.icon, inactiveIcon:styles?.[skill.id]?.inactiveIcon,
+      ladderTier:ladder ? integer(power?.tier) : null,
       learned, activatable, active, type:text(power?.type), effects:effects(power),
       requiredGreedTier:integer(power?.requiredGreedTier), knowledgeCost:integer(power?.learnKnowledgeCost),
       learnPointCost:integer(power?.learnPointCost), trinketEffectId:text(power?.trinketEffectId),

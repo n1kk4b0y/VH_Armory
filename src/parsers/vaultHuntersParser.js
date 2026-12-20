@@ -1,3 +1,4 @@
+const { readDefinitions, restoreTree, readGreed } = require("../progression/remastered");
 const inventoryBackup = require('../providers/inventoryBackup');
 const { extractPrestige } = require("../progression/prestige");
 const { extractBounties } = require("../progression/bounties");
@@ -28,6 +29,8 @@ const VAULT_FILES = {
   expertises: "data/the_vault_PlayerExpertises.dat",
   influences: "data/the_vault_PlayerInfluences.dat",
   particleTrails: "data/the_vault_PlayerParticleTrails.dat",
+  tierChallenges: "data/the_vault_TierChallenges.dat",
+  greed: "data/the_vault_PlayerGreedTree.dat",
   prestige: "data/the_vault_PlayerPrestige.dat",
   pylons: "data/the_vault_PlayerPylons.dat",
   researches: "data/the_vault_PlayerResearches.dat",
@@ -521,18 +524,25 @@ function enrichGearItem(base, exact) {
 
 function learnedTieredSkills(root) {
   return asArray(root?.skills)
-    .filter(skill => Number(skill?.tier || 0) > 0 || Number(skill?.bonusTier || 0) > 0)
+    .filter(skill => skill?.spentPoints != null || Number(skill?.tier || 0) > 0 || Number(skill?.bonusTier || 0) > 0)
     .map(skill => ({
       id: skill.id ?? null,
       name: skill.name ?? titleCase(skill.id) ?? null,
-      tier: Number(skill.tier || 0),
+      tier: skill.spentPoints != null ? skill.tier : Number(skill.tier || 0), spentPoints:skill.spentPoints,
       bonusTier: Number(skill.bonusTier || 0),
       type: skill.type ?? null
     }));
 }
 
-function extractAbilities(data, uuid) {
-  return extractAbilityTree(parallelValue(data, "Players", "Abilities", uuid));
+function skillTree(data, legacyKey, uuid, config) {
+  if (Array.isArray(data?.Progress) && data.Players?.length === data.Progress.length) {
+    return restoreTree(parallelValue(data,"Players","Progress",uuid), config);
+  }
+  return parallelValue(data,"Players",legacyKey,uuid);
+}
+
+function extractAbilities(data, uuid, config) {
+  return extractAbilityTree(skillTree(data, "Abilities", uuid, config));
 }
 
 function extractAbilityTree(root) {
@@ -540,11 +550,11 @@ function extractAbilityTree(root) {
   const learned = [];
   for (const ability of asArray(root.skills)) {
     const specializations = asArray(ability.specializations)
-      .filter(spec => Number(spec?.tier || 0) > 0 || Number(spec?.bonusTier || 0) > 0)
+      .filter(spec => spec?.spentPoints != null || Number(spec?.tier || 0) > 0 || Number(spec?.bonusTier || 0) > 0)
       .map(spec => ({
         id: spec.id ?? null,
         name: spec.name ?? titleCase(spec.id) ?? null,
-        tier: Number(spec.tier || 0),
+        tier: spec.spentPoints != null ? spec.tier : Number(spec.tier || 0), spentPoints:spec.spentPoints,
         bonusTier: Number(spec.bonusTier || 0),
         type: spec.type ?? null
       }));
@@ -1632,6 +1642,8 @@ function collectUuidsFromSources(playerFiles, sources) {
     if (!found.has(normUuid(value))) found.set(normUuid(value), cleanUuid(value));
   };
   for (const file of playerFiles) add(file.uuid);
+  Object.keys(dataOf(sources.tierChallenges)?.players || {}).forEach(add);
+  asArray(dataOf(sources.greed)?.PlayerEntries).forEach(add);
   const levelData = dataOf(sources.levels);
   asArray(levelData?.PlayerEntries).forEach(add);
   Object.keys(dataOf(sources.savedBuilds)?.playerSkillTemplates || {}).forEach(add);
@@ -1658,8 +1670,10 @@ function sourceListForPlayer(sources, uuid, playerdataPath, hasStatsJson) {
   const checks = [
     ["savedBuilds", data => Object.keys(data?.playerSkillTemplates || {}).some(key => sameUuid(key,uuid))],
     ["levels", data => !!parallelValue(data,"PlayerEntries","StatEntries",uuid)],
-    ["abilities", data => !!parallelValue(data,"Players","Abilities",uuid)],
-    ["talents", data => !!parallelValue(data,"Players","Talents",uuid)],
+    ["tierChallenges", data => !!nativeEntry(data.players,uuid)],
+    ["greed", data => data.PlayerEntries?.length === data.GreedEntries?.length && !!parallelValue(data,"PlayerEntries","GreedEntries",uuid)],
+    ["abilities", data => !!skillTree(data,"Abilities",uuid)],
+    ["talents", data => !!skillTree(data,"Talents",uuid)],
     ["expertises", data => !!parallelValue(data,"Players","Expertises",uuid)],
     ["researches", data => Object.keys(data || {}).some(key => sameUuid(key,uuid))],
     ["playerStats", data => !!keyedEntry(data?.Stats,uuid)],
@@ -2354,10 +2368,15 @@ async function parsePlayer(provider, uuid, relativePath = null, sources = null, 
       errors.push({file:"Vault trinket config", player:uuid, message:error.message});
     }
   }
+  const configs = await readDefinitions(provider, errors);
+  const greed = readGreed(dataOf(vaultSources.greed), dataOf(vaultSources.tierChallenges),
+    configs["greed/greed_challenges"], uuid, exactPlayerSnapshot);
   let vault = applyXpRequirement(extractVaultProgress(levelData, uuid), null);
+  vault.greedTier = greed.tier;
+  vault.greedTierSource = greed.source;
   if (vault.level != null && typeof provider.resolveVaultXpRequirement === "function") {
     try {
-      const greedTier = exactPlayerSnapshot?.data?.greedTier;
+      const greedTier = vault.greedTier;
       const xpRequirement = await provider.resolveVaultXpRequirement(vault.level, { greedTier:greedTier == null ? 0 : Number(greedTier) });
       vault = applyXpRequirement(vault, xpRequirement);
     } catch (error) {
@@ -2384,16 +2403,16 @@ async function parsePlayer(provider, uuid, relativePath = null, sources = null, 
     uuid: cleanUuid(uuid),
     name: identity.name || playerSnapshot.nickname,
     nameSource: identity.source || (playerSnapshot.nickname ? playerSnapshot.source+" -> playerNickname" : null),
-    vault,
+    vault, greed,
     statistics,
-    characterStats,
+    characterStats:{...characterStats, snapshotExportEnabled:configs.armory_snapshots?.enabled ?? null},
     vaultHistory,
     reputation: extractReputation(influenceData, minecraftStatsRaw, uuid),
-    abilities: extractAbilities(abilitiesData, uuid),
-    talents: learnedTieredSkills(parallelValue(talentsData,"Players","Talents",uuid)),
+    abilities: extractAbilities(abilitiesData, uuid, configs.abilities),
+    talents: learnedTieredSkills(skillTree(talentsData,"Talents",uuid,configs.talents)),
     expertise: learnedTieredSkills(parallelValue(expertisesData,"Players","Expertises",uuid)),
     researches: extractResearches(researchesData, uuid),
-    prestige: extractPrestige(prestigeData, uuid, levelData),
+    prestige: extractPrestige(prestigeData, uuid, levelData, configs.prestige_powers_gui_styles?.styles, configs.prestige_powers?.ladder),
     savedBuilds: extractSavedBuilds(dataOf(vaultSources.savedBuilds), uuid),
     bounties, quests, discoveries, playerSnapshot, companions,
     playerStats: extractPlayerStats(statsData, uuid),

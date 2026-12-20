@@ -391,3 +391,11 @@ body[data-view="home"] .content { max-width: 1220px; padding: 40px 36px 80px; }
 .world-status[data-state="stale"],.world-status[data-state="error"]{color:#ffc587}
 #reload:disabled{cursor:wait;opacity:.7}
 @media(max-width:760px){.topbar .world-status[data-state="stale"],.topbar .world-status[data-state="error"]{display:block;width:100%;font-size:10px}}
+
+.prestige-card .mod-icon--skill {
+  background-image: url("/assets/vault/icons/ui/prestige_frame.png");
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+}
+.prestige-card .mod-icon--skill img { width: 70%; height: 70%; object-fit: contain; }
+.gear-hotbar { margin-bottom: 1rem; }

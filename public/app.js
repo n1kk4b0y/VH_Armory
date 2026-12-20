@@ -277,6 +277,7 @@ function renderTab() {
   if (currentTab === "abilities") renderAbilities(c);
   if (currentTab === "talents") renderTierList("TALENTS", c.talents || [], "talent");
   if (currentTab === "expertise") renderTierList("EXPERTISE", c.expertise || [], "expertise");
+  if (currentTab === "greed") renderGreed(c);
   if (currentTab === "prestige") renderPrestige(c);
   if (currentTab === "research") renderResearch(c);
   if (currentTab === "bounties") VHP2.renderBounties(c);
@@ -294,6 +295,7 @@ function renderOverview(c) {
     ${xpProgressBlock(v)}
     <div class="grid progression-grid">
       ${metric("Vault Level", v.level)}
+      ${metric("Greed Tier", v.greedTier)}
       ${metric("Vault XP", formatNumber(v.xp))}
       ${metric("Researches", c.researches?.length ?? 0)}
       ${metric("Talents", c.talents?.length ?? 0)}
@@ -403,10 +405,28 @@ function prestigeCard(skill, catalog = false) {
     : skill.activatable == null ? "Estado não registrado" : !skill.activatable ? "Passivo" : skill.active == null ? "Estado não registrado" : skill.active ? "Ativo" : "Inativo";
   return `<div class="skill-card skill-with-icon prestige-card ${catalog ? "prestige-unlearned" : ""}">${VHIcons.skillMarkup("prestige",skill)}<div class="skill-card-content">
     <strong>${escapeHtml(skill.name || skill.id)}</strong><span class="prestige-state ${skill.active ? "active" : ""}">${escapeHtml(state)}</span>
-    ${catalog ? `<div class="prestige-rank">Greed mínimo: ${formatNumber(skill.requiredGreedTier)} · Custo em Knowledge: ${formatNumber(skill.knowledgeCost)}</div>`
+    ${catalog ? `<div class="prestige-rank">${skill.ladderTier != null ? `Tier de Prestige ${formatNumber(skill.ladderTier)}` : `Greed mínimo: ${formatNumber(skill.requiredGreedTier)} · Custo em Knowledge: ${formatNumber(skill.knowledgeCost)}`}</div>`
       : `<div class="prestige-rank">Rank ${formatNumber(skill.actualTier)}${skill.bonusTier ? ` · ${formatNumber(skill.tier)} aprendido + ${formatNumber(skill.bonusTier)} bônus` : ""}</div>`}
     ${skill.effects?.length ? `<ul class="prestige-effects">${skill.effects.map(effect => `<li>${escapeHtml(effect)}</li>`).join("")}</ul>` : `<p class="prestige-no-effect">Descrição do efeito não registrada.</p>`}
   </div></div>`;
+}
+
+function renderGreed(c) {
+  const tiers = new Map();
+  for (const row of c.greed?.challenges || []) {
+    if (!tiers.has(row.tier)) tiers.set(row.tier, []);
+    tiers.get(row.tier).push(row);
+  }
+  const labels = {claimed:"Recompensa resgatada", finished:"Concluído", started:"Com progresso registrado", pending:"Pendente"};
+  const current = c.vault?.greedTier;
+  $("tabContent").innerHTML = `<div class="section-title">GREED</div>
+    <div class="vault-detail-grid">${vaultMetric("Greed Tier",current)}</div>
+    ${current == null ? '<p class="vault-source-note">Ainda não há um Greed Tier registrado para este jogador.</p>' : ""}
+    <div class="section-title">DESAFIOS POR TIER</div>
+    ${[...tiers].sort(([a],[b]) => a-b).map(([tier,rows]) => `<details class="sources" ${tier === Math.max(1,current || 0) ? "open" : ""}>
+      <summary>Tier ${formatNumber(tier)} · ${rows.length} desafios${c.greed.claimedTierCrates?.includes(tier) ? " · Crate resgatada" : ""}</summary>
+      <div class="list">${rows.map(row => `<div class="row"><span>${escapeHtml(row.text || row.id)}</span><small>${labels[row.status] || "Sem registro"}</small></div>`).join("")}</div>
+    </details>`).join("") || '<div class="notice">A configuração dos desafios deste servidor ainda não foi localizada.</div>'}`;
 }
 
 function renderPrestige(c) {
@@ -421,14 +441,14 @@ function renderPrestige(c) {
   }
   $("tabContent").innerHTML = `<div class="section-title">PRESTIGE</div>
     <div class="vault-detail-grid prestige-summary">
-      ${vaultMetric("Poderes aprendidos",prestige.learnedCount)}${vaultMetric("Poderes ativados",prestige.activeCount)}
+      ${vaultMetric("Greed Tier",c.vault?.greedTier)}${vaultMetric("Poderes aprendidos",prestige.learnedCount)}${vaultMetric("Poderes ativados",prestige.activeCount)}
       ${vaultMetric("Pontos disponíveis",prestige.points?.available)}${vaultMetric("Pontos gastos",prestige.points?.spent)}
     </div><div class="stats-value-legend"><span><b>0</b> = valor registrado</span><span><b>—</b> = informação ausente</span></div>
     <div class="section-title">PODERES APRENDIDOS</div>
     ${learned.length ? `<div class="skill-grid prestige-grid">${learned.map(skill => prestigeCard(skill)).join("")}</div>`
       : `<div class="notice">${prestige.available && prestige.learnedCount === 0 ? "Este jogador ainda não aprendeu poderes de Prestige." : "Os poderes de Prestige deste jogador não foram localizados."}</div>`}
     ${prestige.diagnostics?.unknownTierCount ? `<div class="notice">${formatNumber(prestige.diagnostics.unknownTierCount)} poder(es) têm rank incompleto no save; o total aprendido está indisponível.</div>` : ""}
-    ${catalog.length ? `<details class="sources prestige-catalog"><summary>Poderes disponíveis (${catalog.length})</summary><p class="vault-source-note">Requisitos e custos de compra registrados na árvore de Prestige.</p><div class="skill-grid prestige-grid">${catalog.map(skill => prestigeCard(skill,true)).join("")}</div></details>` : ""}
+    ${catalog.length ? `<details class="sources prestige-catalog"><summary>Poderes disponíveis (${catalog.length})</summary><p class="vault-source-note">Poderes e tiers registrados na árvore de Prestige.</p><div class="skill-grid prestige-grid">${catalog.map(skill => prestigeCard(skill,true)).join("")}</div></details>` : ""}
     ${fieldDiagnostics(sources,"Origem dos dados de Prestige")}`;
 }
 
@@ -462,7 +482,7 @@ function renderAttributes(c) {
   const group = (title, rows, cls) => `<section class="attribute-group ${cls}"><h3>${title}</h3>${rows?.length ? rows.map(attributeRow).join("") : `<div class="attribute-empty">—</div>`}</section>`;
   const h = stats.highlights || {};
   $("tabContent").innerHTML = `
-    <div class="section-title">PLAYER ATTRIBUTES</div>
+    <div class="section-title">PLAYER ATTRIBUTES · ${stats.exactRuntime ? "NA ENTRADA DA VAULT" : "VALORES PERSISTIDOS NO SAVE"}</div>
     <div class="character-sheet">
       <div class="character-headline">
         <div><span>ATTACK DAMAGE</span><strong class="attr-red">${escapeHtml(attributeValue(h.attackDamage))}</strong></div>
@@ -479,7 +499,7 @@ function renderAttributes(c) {
     </div>
     <div class="notice gear-note">${stats.exactRuntime
       ? `Fonte exata: <code>the_vault:PlayerSnapshotDump</code>. Os valores já foram calculados pelo próprio Vault Hunters com gear, Curios, talents, expertises, prestige e modifiers.${stats.snapshotTimestamp ? ` Snapshot: ${escapeHtml(new Date(Number(stats.snapshotTimestamp) * 1000).toLocaleString("pt-BR"))}.` : ""}`
-      : `Fallback: <code>playerSnapshots/&lt;UUID&gt;.json</code> não foi encontrado. Os valores vêm do NBT persistido e podem não incluir modifiers runtime. Entre em uma Vault com esse personagem e clique em <b>Recarregar dados</b> para o mod gerar/atualizar a snapshot exata.`}</div>`;
+      : `Os valores do save podem omitir bônus de equipamento. ${stats.snapshotExportEnabled === false ? "A exportação está desligada no servidor." : "Ainda falta uma captura dos atributos de combate deste personagem."} Para gerar a captura, use <code>"enabled": true</code> em <code>config/the_vault/armory_snapshots.json</code>, carregue essa configuração no servidor e entre em uma Vault com o personagem. O site lê <code>playerSnapshots/&lt;UUID&gt;.json</code> na próxima sincronização.`}</div>`;
 }
 
 function chestBreakdownBlock(chests) {
@@ -734,6 +754,7 @@ function renderGearTab(c) {
       <figure class="gear-avatar">${VHViewer.markup(c,companion)}<figcaption>${escapeHtml(c.name || `Player ${String(c.uuid || "").slice(0,8)}`)}</figcaption>${VHCompanions.controls(c)}</figure>
       <section class="gear-column gear-column--equipment" aria-label="Armadura e offhand"><h3>Armadura e offhand</h3>${armor.map(slot => renderGearSlot(slot,gear.find(item => item.slot === slot))).join("")}${curioRows("head")}${renderGearSlot("offhand",gear.find(item => item.slot === "offhand"))}</section>
     </div>
+    ${c.gearSnapshot?.hotbar?.length ? `<div class="section-title">HOTBAR</div><div class="skill-grid gear-hotbar">${c.gearSnapshot.hotbar.map(item => renderGearSlot(item.slot,item)).join("")}</div>` : ""}
     <p class="gear-help">Passe o mouse, toque ou use Tab para ver os detalhes de um item.</p>
     ${VHDecks.render(c)}`;
   applySmartGearTooltips();
@@ -912,15 +933,20 @@ function renderAbilities(c) {
     ${savedBuildsBlock(c.savedBuilds || [])}`;
 }
 
+function skillInvestment(skill) {
+  if (skill.tier == null) return `${formatNumber(skill.spentPoints)} pontos investidos`;
+  return `Tier ${formatNumber(skill.tier)}${skill.bonusTier ? ` +${formatNumber(skill.bonusTier)}` : ""}`;
+}
+
 function abilityCard(ability) {
   return `<div class="skill-card skill-with-icon">${VHIcons.skillMarkup("ability",ability)}<div class="skill-card-content">
     <strong>${escapeHtml(ability.name || ability.id)}</strong>
-    <div class="skill-specializations">${(ability.specializations || []).map(spec => `<div class="skill-specialization">${VHIcons.skillMarkup("ability",spec,"small",ability)}<span>${escapeHtml(spec.name || spec.id)} · Tier ${formatNumber(spec.tier)}${spec.bonusTier ? ` +${formatNumber(spec.bonusTier)}` : ""}</span></div>`).join("")}</div>
+    <div class="skill-specializations">${(ability.specializations || []).map(spec => `<div class="skill-specialization">${VHIcons.skillMarkup("ability",spec,"small",ability)}<span>${escapeHtml(spec.name || spec.id)} · ${skillInvestment(spec)}</span></div>`).join("")}</div>
   </div></div>`;
 }
 
 function tieredSkillCard(skill, kind) {
-  return `<div class="skill-card skill-with-icon">${VHIcons.skillMarkup(kind,skill)}<div class="skill-card-content"><strong>${escapeHtml(skill.name || skill.id)}</strong><span>Tier ${formatNumber(skill.tier)}${skill.bonusTier ? ` +${formatNumber(skill.bonusTier)}` : ""}</span></div></div>`;
+  return `<div class="skill-card skill-with-icon">${VHIcons.skillMarkup(kind,skill)}<div class="skill-card-content"><strong>${escapeHtml(skill.name || skill.id)}</strong><span>${skillInvestment(skill)}</span></div></div>`;
 }
 
 function savedBuildsBlock(builds) {
@@ -1027,7 +1053,7 @@ function slotLabel(slot,item = null) {
   if (curio?.[1] === "head" && item?.id === "the_vault:companion") return "Companion" + (Number(curio[2]) > 0 ? ` ${Number(curio[2]) + 1}` : "");
   const types = {charm:"Charm",blue_trinket:"Blue Trinket",red_trinket:"Red Trinket",belt:"Magnet",necklace:"Pendant",deck:"Deck",head:"Potion",back:"Back",ring:"Ring",trinket:"Trinket",compass:"Compass",body:"Body"};
   if (curio && types[curio[1]]) return types[curio[1]] + (Number(curio[2]) > 0 ? ` ${Number(curio[2]) + 1}` : "");
-  if (String(slot).startsWith("hotbar_")) return `Hotbar ${String(slot).split("_")[1]}`;
+  if (String(slot).startsWith("hotbar_")) return `Hotbar ${Number(String(slot).split("_")[1]) + 1}`;
   return String(slot || "Item").replace(/_/g, " ");
 }
 
